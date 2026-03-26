@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('权限不足')}">
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-screen flex items-center justify-center">
+    <div class="max-w-2xl mx-auto p-8">
+        <div class="bg-white rounded-3xl shadow-2xl p-12 text-center">
+            <!-- 图标 -->
+            <div class="mb-8">
+                <div class="inline-flex items-center justify-center w-32 h-32 bg-red-100 rounded-full">
+                    <i class="fas fa-lock text-6xl text-red-500"></i>
+                </div>
+            </div>
+            
+            <!-- 标题 -->
+            <h1 class="text-4xl font-bold text-gray-800 mb-4">
+                权限不足
+            </h1>
+            
+            <!-- 错误代码 -->
+            <div class="text-6xl font-bold text-red-500 mb-6">
+                403
+            </div>
+            
+            <!-- 描述 -->
+            <p class="text-lg text-gray-600 mb-8">
+                抱歉，您没有权限访问此页面。<br>
+                如需访问，请联系系统管理员。
+            </p>
+            
+            <!-- 详细信息 -->
+            <div class="bg-gray-50 rounded-xl p-6 mb-8 text-left">
+                <h3 class="text-sm font-semibold text-gray-700 mb-3 flex items-center">
+                    <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                    可能的原因：
+                </h3>
+                <ul class="text-sm text-gray-600 space-y-2">
+                    <li class="flex items-start">
+                        <i class="fas fa-chevron-right text-gray-400 mr-2 mt-1"></i>
+                        <span>您的账户角色没有访问此功能的权限</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-chevron-right text-gray-400 mr-2 mt-1"></i>
+                        <span>此功能仅限管理员或特定角色使用</span>
+                    </li>
+                    <li class="flex items-start">
+                        <i class="fas fa-chevron-right text-gray-400 mr-2 mt-1"></i>
+                        <span>您的权限配置可能已过期或被修改</span>
+                    </li>
+                </ul>
+            </div>
+            
+            <!-- 操作按钮 -->
+            <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                <a href="javascript:history.back()" 
+                   class="inline-flex items-center justify-center px-6 py-3 bg-gray-200 hover:bg-gray-300 text-gray-700 font-semibold rounded-lg transition-colors">
+                    <i class="fas fa-arrow-left mr-2"></i>
+                    返回上一页
+                </a>
+                <a th:href="@{/}" 
+                   class="inline-flex items-center justify-center px-6 py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-lg shadow-lg transition-colors">
+                    <i class="fas fa-home mr-2"></i>
+                    返回首页
+                </a>
+            </div>
+            
+            <!-- 联系信息 -->
+            <div class="mt-8 pt-8 border-t border-gray-200">
+                <p class="text-sm text-gray-500">
+                    <i class="fas fa-question-circle mr-1"></i>
+                    如有疑问，请联系系统管理员
+                </p>
+            </div>
+        </div>
+        
+        <!-- 装饰元素 -->
+        <div class="mt-8 text-center">
+            <div class="inline-flex items-center space-x-2 text-gray-400">
+                <i class="fas fa-shield-alt"></i>
+                <span class="text-sm">霁风城市噪声共治平台</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- 背景装饰 -->
+    <div class="fixed top-0 left-0 w-full h-full pointer-events-none overflow-hidden -z-10">
+        <div class="absolute top-20 left-10 w-72 h-72 bg-blue-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob"></div>
+        <div class="absolute top-40 right-10 w-72 h-72 bg-purple-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-2000"></div>
+        <div class="absolute bottom-20 left-1/2 w-72 h-72 bg-pink-200 rounded-full mix-blend-multiply filter blur-xl opacity-30 animate-blob animation-delay-4000"></div>
+    </div>
+    
+    <style>
+        @keyframes blob {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            33% { transform: translate(30px, -50px) scale(1.1); }
+            66% { transform: translate(-20px, 20px) scale(0.9); }
+        }
+        .animate-blob {
+            animation: blob 7s infinite;
+        }
+        .animation-delay-2000 {
+            animation-delay: 2s;
+        }
+        .animation-delay-4000 {
+            animation-delay: 4s;
+        }
+    </style>
+</body>
+</html>

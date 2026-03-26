@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('系统配置')}">
+</head>
+<body class="bg-slate-50 min-h-screen pt-16">
+    <nav th:replace="~{layout :: navbar('config')}"></nav>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-black text-gray-900">系统配置</h1>
+                <p class="text-sm text-gray-500 mt-1">管理系统参数和业务规则</p>
+            </div>
+            <div class="flex space-x-3">
+                <form th:action="@{/admin/config/init}" method="post" style="display: inline;">
+                    <button type="submit" onclick="return confirm('确定要初始化默认配置吗？')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-md transition-colors flex items-center">
+                        <i class="fas fa-sync-alt mr-2"></i> 初始化默认配置
+                    </button>
+                </form>
+                <form th:action="@{/admin/data/clear}" method="post" style="display: inline;">
+                    <button type="submit" onclick="return confirm('确定要清除所有测试数据吗？\n\n将清除：\n- 所有噪声事件\n- 所有消息通知\n- 所有操作审计日志\n- 所有黑名单记录\n- 所有上传的文件\n\n用户数据和系统配置将被保留！')" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white font-bold rounded-lg shadow-md transition-colors flex items-center">
+                        <i class="fas fa-trash-alt mr-2"></i> 清除测试数据
+                    </button>
+                </form>
+                <a th:href="@{/}" class="px-4 py-2 text-sm font-bold text-gray-500 hover:text-blue-600 transition-colors bg-white rounded-xl border border-gray-200 hover:border-blue-200">
+                    <i class="fas fa-arrow-left mr-2"></i> 返回
+                </a>
+            </div>
+        </div>
+
+        <!-- Success Message -->
+        <div th:if="${param.success}" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+            <i class="fas fa-check-circle mr-2"></i> 配置已成功更新
+        </div>
+        
+        <div th:if="${param.initialized}" class="mb-6 p-4 bg-blue-50 border border-blue-200 rounded-lg text-blue-800">
+            <i class="fas fa-check-circle mr-2"></i> 默认配置已初始化
+        </div>
+        
+        <div th:if="${param.cleared}" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+            <i class="fas fa-check-circle mr-2"></i> 测试数据已清除（用户数据已保留）
+        </div>
+        
+        <!-- Configuration Description -->
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-info-circle text-blue-500 text-xl"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-bold text-blue-800 mb-2">配置说明</h3>
+                    <div class="text-sm text-blue-700 space-y-1">
+                        <p><strong>噪声标准阈值：</strong>用于判断噪声是否超标，白天和夜间有不同标准</p>
+                        <p><strong>处理时限：</strong>各个处理环节的最长时限，超时将自动升级并通知上级</p>
+                        <p><strong>受理时限：</strong>从事件提交到系统受理的最长时间</p>
+                        <p><strong>派单时限：</strong>从受理到派单给处理人员的最长时间</p>
+                        <p><strong>到场时限：</strong>从派单到处理人员到达现场的最长时间</p>
+                        <p><strong>处理时限：</strong>从到场到完成整改的最长时间</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Noise Threshold Config -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <h2 class="text-xl font-black text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-volume-up mr-2 text-red-500"></i> 噪声标准阈值
+            </h2>
+            <p class="text-sm text-gray-600 mb-4">设置噪声判定标准，用于判断噪声是否超标</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div th:each="config : ${thresholdConfigs}" class="border border-gray-200 rounded-lg p-4">
+                    <form th:action="@{/admin/config/update}" method="post">
+                        <input type="hidden" name="key" th:value="${config.configKey}">
+                        <input type="hidden" name="category" value="THRESHOLD">
+                        
+                        <label class="block text-sm font-bold text-gray-700 mb-2" th:text="${config.description}">配置项</label>
+                        <div class="flex space-x-2">
+                            <input type="number" name="value" th:value="${config.configValue}" required 
+                                   class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <span class="flex items-center text-gray-500 font-bold">dB</span>
+                        </div>
+                        <input type="hidden" name="description" th:value="${config.description}">
+                        <button type="submit" class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                            更新
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Time Limit Config -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <h2 class="text-xl font-black text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-clock mr-2 text-blue-500"></i> 处理时限配置
+            </h2>
+            <p class="text-sm text-gray-600 mb-4">设置各处理环节的时限，超时将自动升级并通知上级管理员</p>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div th:each="config : ${timeLimitConfigs}" class="border border-gray-200 rounded-lg p-4">
+                    <form th:action="@{/admin/config/update}" method="post">
+                        <input type="hidden" name="key" th:value="${config.configKey}">
+                        <input type="hidden" name="category" value="TIME_LIMIT">
+                        
+                        <label class="block text-sm font-bold text-gray-700 mb-2" th:text="${config.description}">配置项</label>
+                        <div class="grid grid-cols-2 gap-2 mb-2">
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">小时</label>
+                                <input type="number" th:id="'hours_' + ${config.configKey}" min="0" value="0"
+                                       th:value="${#strings.contains(config.configValue, ':') ? #strings.substringBefore(config.configValue, ':') : config.configValue}"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-xs text-gray-500 mb-1">分钟</label>
+                                <input type="number" th:id="'minutes_' + ${config.configKey}" min="0" max="59" value="0"
+                                       th:value="${#strings.contains(config.configValue, ':') ? #strings.substringAfter(config.configValue, ':') : '0'}"
+                                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                        </div>
+                        <input type="hidden" name="value" th:id="'value_' + ${config.configKey}" th:value="${config.configValue}">
+                        <input type="hidden" name="description" th:value="${config.description}">
+                        <button type="submit" th:data-config-key="${config.configKey}" onclick="combineTime(this.getAttribute('data-config-key')); return true;" 
+                                class="mt-3 w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded-lg transition-colors">
+                            更新
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Grid Management Link -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6 mb-6">
+            <h2 class="text-xl font-black text-gray-900 mb-4 flex items-center">
+                <i class="fas fa-th mr-2 text-purple-500"></i> 区域网格管理
+            </h2>
+            <p class="text-sm text-gray-600 mb-4">配置城市网格化管理区域，实现精细化派单和责任分配</p>
+            <a th:href="@{/admin/grids}" class="inline-flex items-center px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white font-bold rounded-lg transition-colors shadow-md">
+                <i class="fas fa-cog mr-2"></i> 进入网格管理
+            </a>
+        </div>
+    </div>
+    
+    <script>
+        function combineTime(configKey) {
+            const hours = document.getElementById('hours_' + configKey).value || '0';
+            const minutes = document.getElementById('minutes_' + configKey).value || '0';
+            const combined = hours + ':' + minutes;
+            document.getElementById('value_' + configKey).value = combined;
+        }
+    </script>
+</body>
+</html>

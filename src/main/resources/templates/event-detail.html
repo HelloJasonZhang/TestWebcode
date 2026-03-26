@@ -1,0 +1,567 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('事件详情')}">
+</head>
+<body class="bg-slate-50 min-h-screen pt-16 pb-20" th:classappend="${event.duplicate ? 'opacity-90' : ''}">
+    <nav th:replace="~{layout :: navbar('dashboard')}"></nav>
+    <div class="max-w-5xl mx-auto p-4 lg:p-10">
+        
+        <!-- Duplicate Event Warning Banner -->
+        <div th:if="${event.duplicate}" class="mb-6 bg-gradient-to-r from-yellow-50 to-orange-50 border-2 border-yellow-400 rounded-2xl p-6 shadow-lg">
+            <div class="flex items-start">
+                <div class="flex-shrink-0">
+                    <div class="w-12 h-12 bg-yellow-400 text-white rounded-full flex items-center justify-center">
+                        <i class="fas fa-layer-group text-xl"></i>
+                    </div>
+                </div>
+                <div class="ml-4 flex-1">
+                    <h3 class="text-lg font-black text-yellow-900 mb-2">
+                        <i class="fas fa-info-circle mr-2"></i>该事件已自动合并
+                    </h3>
+                    <p class="text-sm text-yellow-800 mb-3">
+                        系统检测到24小时内已有同址同类事件，为提高处置效率，本工单已作为附属事件合并处理。
+                    </p>
+                    <div class="bg-white rounded-lg p-3 border border-yellow-200">
+                        <div class="flex items-center justify-between text-sm">
+                            <span class="text-gray-600">关联主事件ID：</span>
+                            <a th:href="@{'/events/' + ${event.parentEventId}}" class="font-bold text-blue-600 hover:text-blue-800 flex items-center">
+                                <span th:text="${event.parentEventId}">123</span>
+                                <i class="fas fa-external-link-alt ml-2 text-xs"></i>
+                            </a>
+                        </div>
+                    </div>
+                    <div class="mt-3 text-xs text-yellow-700 bg-yellow-100 rounded-lg p-2">
+                        <i class="fas fa-lock mr-1"></i> 已合并事件无法单独派单或处理，请查看主事件进行统一处置
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="flex items-center justify-between mb-8">
+            <div class="flex items-center">
+                <a th:href="@{/}" class="mr-4 p-2 bg-white rounded-full shadow-sm hover:shadow-md transition-shadow text-gray-500 hover:text-blue-600">
+                    <i class="fas fa-arrow-left"></i>
+                </a>
+                <h1 class="text-2xl font-black text-gray-900">
+                    事件详情追踪
+                    <span th:if="${event.duplicate}" class="ml-3 px-3 py-1 text-sm bg-yellow-100 text-yellow-800 rounded-full border border-yellow-300">
+                        <i class="fas fa-layer-group mr-1"></i>已合并
+                    </span>
+                </h1>
+            </div>
+            <div class="flex items-center space-x-2">
+                <span class="text-xs font-bold text-gray-400 uppercase tracking-widest">Case ID:</span>
+                <span class="text-xs font-mono font-bold text-blue-600" th:text="${event.caseNumber}">JF-001</span>
+            </div>
+        </div>
+
+        <div th:if="${param.created}" class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 mb-6 rounded shadow-sm">
+            <p class="font-bold"><i class="fas fa-check-circle mr-2"></i>事件已成功受理，编号：[[${event.caseNumber}]]</p>
+        </div>
+        
+        <div th:if="${param.duplicate}" class="bg-yellow-100 border-l-4 border-yellow-500 text-yellow-800 p-4 mb-6 rounded shadow-sm flex items-start">
+            <i class="fas fa-exclamation-triangle mt-1 mr-3 text-xl"></i>
+            <div>
+                <p class="font-bold text-lg">系统提示：该事件已自动合并</p>
+                <p class="text-sm mt-1">检测到24小时内已有同址同类事件（关联主事件ID: [[${event.parentEventId}]]），为提高处置效率，您的上报已作为附属工单合并处理。</p>
+            </div>
+        </div>
+
+                <div th:if="${param.cosignSuccess}" class="bg-blue-100 border-l-4 border-blue-500 text-blue-700 p-4 mb-6 rounded shadow-sm">
+                    <p class="font-bold"><i class="fas fa-handshake mr-2"></i>感谢联署支持！已补充证据至本案记录。</p>
+                </div>
+
+                <div class="flex flex-col lg:flex-row gap-8">
+            <!-- Left Side: Event Details -->
+            <div class="flex-grow space-y-6">
+                <!-- Status Timeline -->
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                   <div class="flex items-center justify-between mb-8 relative">
+                       <div th:each="step, iter : ${ {'ACCEPTANCE', 'DISPATCH', 'PENDING_ARRIVAL', 'PROCESSING', 'RECTIFICATION', 'REVIEW', 'CLOSED'} }" class="flex flex-col items-center relative flex-1 z-10">
+                           <!-- 判断状态：已完成(有时间)、进行中(当前状态)、未开始 -->
+                           <div class="w-8 h-8 rounded-full flex items-center justify-center transition-all duration-500"
+                                th:classappend="${
+                                    (step == 'ACCEPTANCE' && event.acceptanceTime != null) || 
+                                    (step == 'DISPATCH' && event.dispatchTime != null) || 
+                                    (step == 'PENDING_ARRIVAL' && event.arrivalTime != null) || 
+                                    (step == 'PROCESSING' && event.processingTime != null) || 
+                                    (step == 'RECTIFICATION' && event.rectificationTime != null) || 
+                                    (step == 'REVIEW' && event.reviewTime != null) || 
+                                    (step == 'CLOSED' && event.closedTime != null) 
+                                    ? 'bg-green-500 text-white' : 
+                                    (event.status == step ? 'bg-blue-600 text-white ring-8 ring-blue-50 scale-110' : 'bg-gray-200 text-gray-400')
+                                }">
+                               <i class="fas" th:classappend="${
+                                   (step == 'ACCEPTANCE' && event.acceptanceTime != null) || 
+                                   (step == 'DISPATCH' && event.dispatchTime != null) || 
+                                   (step == 'PENDING_ARRIVAL' && event.arrivalTime != null) || 
+                                   (step == 'PROCESSING' && event.processingTime != null) || 
+                                   (step == 'RECTIFICATION' && event.rectificationTime != null) || 
+                                   (step == 'REVIEW' && event.reviewTime != null) || 
+                                   (step == 'CLOSED' && event.closedTime != null) 
+                                   ? 'fa-check' : 
+                                   (event.status == step ? 'fa-clock' : 'fa-circle text-[6px]')
+                               }"></i>
+                           </div>
+                           <span class="mt-3 text-[10px] font-black uppercase tracking-tighter" 
+                                 th:classappend="${
+                                     (step == 'ACCEPTANCE' && event.acceptanceTime != null) || 
+                                     (step == 'DISPATCH' && event.dispatchTime != null) || 
+                                     (step == 'PENDING_ARRIVAL' && event.arrivalTime != null) || 
+                                     (step == 'PROCESSING' && event.processingTime != null) || 
+                                     (step == 'RECTIFICATION' && event.rectificationTime != null) || 
+                                     (step == 'REVIEW' && event.reviewTime != null) || 
+                                     (step == 'CLOSED' && event.closedTime != null) 
+                                     ? 'text-green-600' : 
+                                     (event.status == step ? 'text-blue-600' : 'text-gray-400')
+                                 }">
+                               [[${step == 'ACCEPTANCE' ? '受理' : step == 'DISPATCH' ? '派单' : step == 'PENDING_ARRIVAL' ? '到场' : step == 'PROCESSING' ? '处理' : step == 'RECTIFICATION' ? '整改' : step == 'REVIEW' ? '复核' : '结案'}]]
+                           </span>
+                           <!-- 显示时间 -->
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'ACCEPTANCE' && event.acceptanceTime != null}" th:text="${#temporals.format(event.acceptanceTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'DISPATCH' && event.dispatchTime != null}" th:text="${#temporals.format(event.dispatchTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'PENDING_ARRIVAL' && event.arrivalTime != null}" th:text="${#temporals.format(event.arrivalTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'PROCESSING' && event.processingTime != null}" th:text="${#temporals.format(event.processingTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'RECTIFICATION' && event.rectificationTime != null}" th:text="${#temporals.format(event.rectificationTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'REVIEW' && event.reviewTime != null}" th:text="${#temporals.format(event.reviewTime, 'MM-dd HH:mm')}"></span>
+                           <span class="mt-1 text-[9px] text-green-600 font-bold" th:if="${step == 'CLOSED' && event.closedTime != null}" th:text="${#temporals.format(event.closedTime, 'MM-dd HH:mm')}"></span>
+                           <!-- 当前状态显示"进行中" -->
+                           <span class="mt-1 text-[9px] text-blue-600 font-bold" th:if="${event.status == step && 
+                               !((step == 'ACCEPTANCE' && event.acceptanceTime != null) || 
+                                 (step == 'DISPATCH' && event.dispatchTime != null) || 
+                                 (step == 'PENDING_ARRIVAL' && event.arrivalTime != null) || 
+                                 (step == 'PROCESSING' && event.processingTime != null) || 
+                                 (step == 'RECTIFICATION' && event.rectificationTime != null) || 
+                                 (step == 'REVIEW' && event.reviewTime != null) || 
+                                 (step == 'CLOSED' && event.closedTime != null))}">进行中</span>
+                           <!-- 显示操作人 -->
+                           <!-- ACCEPTANCE阶段显示提交人 -->
+                           <span class="mt-1 text-[8px] text-gray-500" th:if="${step == 'ACCEPTANCE' && event.acceptanceTime != null && event.reporter != null}" 
+                                 th:text="${event.reporter.name}"></span>
+                           <!-- DISPATCH阶段显示派单人（管理员） -->
+                           <span class="mt-1 text-[8px] text-gray-500" th:if="${step == 'DISPATCH' && event.dispatchTime != null}" 
+                                 th:text="'管理员'"></span>
+                           <!-- CLOSED阶段显示结案操作人 -->
+                           <span class="mt-1 text-[8px] text-gray-500" th:if="${step == 'CLOSED' && event.closedTime != null && event.closedBy != null}" 
+                                 th:text="${event.closedBy.name}"></span>
+                           <!-- 其他阶段显示处理人 -->
+                           <span class="mt-1 text-[8px] text-gray-500" th:if="${event.assignee != null && 
+                                ((step == 'PENDING_ARRIVAL' && event.arrivalTime != null) || 
+                                 (step == 'PROCESSING' && event.processingTime != null) || 
+                                 (step == 'RECTIFICATION' && event.rectificationTime != null) || 
+                                 (step == 'REVIEW' && event.reviewTime != null))}" 
+                                 th:text="${event.assignee.name}"></span>
+                       </div>
+                       <!-- Background Line -->
+                       <div class="absolute h-[2px] w-[86%] top-4 left-[7%] bg-gray-100 z-0"></div>
+                   </div>
+
+                   <div class="grid grid-cols-2 gap-4">
+                        <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <p class="text-[10px] text-gray-400 font-black uppercase mb-1">噪声类型</p>
+                            <p class="font-bold text-gray-800" th:text="${event.noiseType}">施工噪声</p>
+                        </div>
+                        <div class="p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <p class="text-[10px] text-gray-400 font-black uppercase mb-1">发生时段</p>
+                            <p class="font-bold text-gray-800" th:text="${event.occurrenceTime}">20:00 - 23:00</p>
+                        </div>
+                        <div class="col-span-2 p-4 bg-gray-50 rounded-xl border border-gray-100">
+                            <p class="text-[10px] text-gray-400 font-black uppercase mb-1">发生地址</p>
+                            <p class="font-bold text-gray-800"><i class="fas fa-map-marker-alt text-red-400 mr-2"></i> [[${event.address}]] [[${event.houseNumber}]]</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-sm font-black text-gray-800 mb-4 flex items-center italic">
+                        <span class="w-1 h-4 bg-blue-600 mr-2 text-transparent">|</span> 分贝实测监控
+                    </h3>
+                    
+                    <!-- Manual Decibel Display -->
+                    <div th:if="${event.manualDecibel != null && event.manualDecibel > 0}" class="mb-4 p-4 bg-blue-50 rounded-xl border border-blue-200">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-xs text-blue-600 font-bold mb-1">手动补录分贝值</p>
+                                <p class="text-2xl font-black text-blue-700" th:text="${event.manualDecibel} + ' dB'">75 dB</p>
+                            </div>
+                            <div class="w-12 h-12 bg-blue-600 text-white rounded-full flex items-center justify-center">
+                                <i class="fas fa-edit text-xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Decibel Chart -->
+                    <div th:if="${event.decibelCurve != null && !event.decibelCurve.isEmpty()}">
+                        <p class="text-xs text-gray-500 font-bold mb-2">实时采样曲线</p>
+                        <div id="dbChart" style="height: 250px;" class="w-full"></div>
+                    </div>
+                    
+                    <div th:if="${(event.decibelCurve == null || event.decibelCurve.isEmpty()) && (event.manualDecibel == null || event.manualDecibel == 0)}" class="text-center py-8 text-gray-400">
+                        <i class="fas fa-volume-mute text-4xl mb-2"></i>
+                        <p class="text-sm">暂无分贝数据</p>
+                    </div>
+                    
+                    <input type="hidden" id="dbData" th:value="${event.decibelCurve}">
+                </div>
+
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-sm font-black text-gray-800 mb-4 flex items-center italic">
+                        <span class="w-1 h-4 bg-blue-600 mr-2 text-transparent">|</span> 现场图片/视频存证
+                    </h3>
+                    <div th:if="${event.mediaUrls != null && !event.mediaUrls.isEmpty()}" class="grid grid-cols-3 gap-4">
+                        <div th:each="url : ${event.mediaUrls}" class="rounded-xl overflow-hidden border-2 border-gray-50 hover:border-blue-200 transition-colors group relative">
+                            <!-- Check if it's a video -->
+                            <div th:if="${url.contains('.mp4') || url.contains('.webm') || url.contains('.mov')}" class="relative">
+                                <video class="w-full h-32 object-cover" th:src="${url}" muted>
+                                    您的浏览器不支持视频播放
+                                </video>
+                                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-30 transition-all flex items-center justify-center cursor-pointer" th:data-video-url="${url}" onclick="openVideoModal(this.getAttribute('data-video-url'))">
+                                    <i class="fas fa-play-circle text-white text-3xl opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                                </div>
+                            </div>
+                            <!-- Otherwise it's an image -->
+                            <div th:unless="${url.contains('.mp4') || url.contains('.webm') || url.contains('.mov')}" class="cursor-pointer" onclick="openImageModal(this)">
+                                <img th:src="${url}" th:data-src="${url}" class="w-full h-32 object-cover group-hover:scale-110 transition-transform duration-500">
+                                <div class="absolute inset-0 bg-black bg-opacity-0 group-hover:bg-opacity-20 transition-all flex items-center justify-center">
+                                    <i class="fas fa-search-plus text-white opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div th:if="${event.mediaUrls == null || event.mediaUrls.isEmpty()}" class="text-center py-8 text-gray-400">
+                        <i class="fas fa-image text-4xl mb-2"></i>
+                        <p class="text-sm">暂无图片/视频存证</p>
+                    </div>
+                    
+                    <div th:if="${!event.cosignRecords.isEmpty()}" class="mt-6 border-t border-gray-100 pt-6">
+                        <h4 class="text-xs font-black text-gray-400 uppercase mb-4 tracking-widest"><i class="fas fa-users text-blue-400 mr-2"></i>邻居联署及补充</h4>
+                        <div class="space-y-3">
+                            <div th:each="record : ${event.cosignRecords}" class="bg-blue-50/50 p-4 rounded-xl border border-blue-100/50 flex items-start">
+                                <i class="fas fa-comment-dots text-blue-400 mt-1 mr-3"></i>
+                                <p class="text-sm font-bold text-gray-700" th:text="${record}"></p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Image Modal -->
+                <div id="imageModal" class="fixed inset-0 bg-black bg-opacity-90 z-50 hidden flex items-center justify-center" onclick="closeImageModal()">
+                    <div class="relative max-w-7xl max-h-screen p-4">
+                        <button onclick="closeImageModal()" class="absolute top-4 right-4 text-white text-3xl hover:text-gray-300 z-10">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <img id="modalImage" src="" class="max-w-full max-h-screen object-contain">
+                    </div>
+                </div>
+                
+                <!-- Video Modal -->
+                <div id="videoModal" class="fixed inset-0 bg-black bg-opacity-95 z-50 hidden flex items-center justify-center" onclick="closeVideoModal(event)">
+                    <div class="relative max-w-7xl max-h-screen p-4 w-full">
+                        <button onclick="closeVideoModal(event)" class="absolute top-4 right-4 text-white text-3xl hover:text-gray-300 z-10">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <video id="modalVideo" controls class="max-w-full max-h-screen mx-auto" onclick="event.stopPropagation()">
+                            您的浏览器不支持视频播放
+                        </video>
+                    </div>
+                </div>
+                
+                <script>
+                    function openImageModal(element) {
+                        const imgSrc = element.querySelector('img').getAttribute('data-src');
+                        document.getElementById('modalImage').src = imgSrc;
+                        document.getElementById('imageModal').classList.remove('hidden');
+                        document.getElementById('imageModal').classList.add('flex');
+                    }
+                    
+                    function closeImageModal() {
+                        document.getElementById('imageModal').classList.add('hidden');
+                        document.getElementById('imageModal').classList.remove('flex');
+                    }
+                    
+                    function openVideoModal(videoSrc) {
+                        const videoElement = document.getElementById('modalVideo');
+                        videoElement.src = videoSrc;
+                        document.getElementById('videoModal').classList.remove('hidden');
+                        document.getElementById('videoModal').classList.add('flex');
+                        videoElement.play();
+                    }
+                    
+                    function closeVideoModal(event) {
+                        event.stopPropagation();
+                        const videoElement = document.getElementById('modalVideo');
+                        videoElement.pause();
+                        videoElement.src = '';
+                        document.getElementById('videoModal').classList.add('hidden');
+                        document.getElementById('videoModal').classList.remove('flex');
+                    }
+                </script>
+            </div>
+
+            <!-- Right Side: Workflow Actions -->
+            <div class="lg:w-96 space-y-6">
+                <!-- 时限监控卡片 -->
+                <div th:if="${event.deadline != null && event.status != 'CLOSED'}" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-sm font-black text-gray-800 mb-4 flex items-center italic">
+                        <span class="w-1 h-4 bg-orange-600 mr-2 text-transparent">|</span> 时限监控
+                    </h3>
+                    <div class="space-y-3">
+                        <div class="p-4 bg-orange-50 rounded-xl border border-orange-200">
+                            <p class="text-[10px] text-orange-600 font-black uppercase mb-1">超时时间</p>
+                            <p class="font-bold text-orange-800" th:text="${#temporals.format(event.deadline, 'yyyy-MM-dd HH:mm')}">2024-03-10 18:00</p>
+                        </div>
+                        <div class="p-4 rounded-xl border" th:classappend="${#temporals.createNow().isBefore(event.deadline) ? 'bg-green-50 border-green-200' : 'bg-red-50 border-red-200'}">
+                            <p class="text-[10px] font-black uppercase mb-1" th:classappend="${#temporals.createNow().isBefore(event.deadline) ? 'text-green-600' : 'text-red-600'}">剩余时间</p>
+                            <p class="font-bold" th:classappend="${#temporals.createNow().isBefore(event.deadline) ? 'text-green-800' : 'text-red-800'}">
+                                <span th:if="${#temporals.createNow().isBefore(event.deadline)}">
+                                    <span th:with="totalMinutes=${T(java.time.temporal.ChronoUnit).MINUTES.between(#temporals.createNow(), event.deadline)}, hours=${totalMinutes / 60}, minutes=${totalMinutes % 60}">
+                                        <span th:if="${hours >= 24}" th:text="${hours / 24} + '天' + ${hours % 24} + '小时'"></span>
+                                        <span th:if="${hours < 24 && hours >= 1}" th:text="${hours} + '小时' + ${minutes} + '分钟'"></span>
+                                        <span th:if="${hours < 1}" th:text="${minutes} + '分钟'"></span>
+                                    </span>
+                                </span>
+                                <span th:unless="${#temporals.createNow().isBefore(event.deadline)}">
+                                    已超时
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- 处置信息卡片 -->
+                <div th:if="${event.disposalRecord != null || event.rectificationRequirement != null || event.plannedReviewTime != null}" class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+                    <h3 class="text-sm font-black text-gray-800 mb-4 flex items-center italic">
+                        <span class="w-1 h-4 bg-purple-600 mr-2 text-transparent">|</span> 处置信息
+                    </h3>
+                    <div class="space-y-3">
+                        <div th:if="${event.disposalRecord != null}" class="p-4 bg-purple-50 rounded-xl border border-purple-200">
+                            <p class="text-[10px] text-purple-600 font-black uppercase mb-2">处置记录</p>
+                            <p class="text-sm text-gray-700 leading-relaxed" th:text="${event.disposalRecord}">已到达现场进行处理...</p>
+                        </div>
+                        <div th:if="${event.rectificationRequirement != null}" class="p-4 bg-indigo-50 rounded-xl border border-indigo-200">
+                            <p class="text-[10px] text-indigo-600 font-black uppercase mb-2">整改要求</p>
+                            <p class="text-sm text-gray-700 leading-relaxed" th:text="${event.rectificationRequirement}">限期24小时内完成整改...</p>
+                        </div>
+                        <div th:if="${event.plannedReviewTime != null}" class="p-4 bg-blue-50 rounded-xl border border-blue-200">
+                            <p class="text-[10px] text-blue-600 font-black uppercase mb-2">计划复核时间</p>
+                            <p class="font-bold text-blue-800" th:text="${#temporals.format(event.plannedReviewTime, 'yyyy-MM-dd HH:mm')}">2024-03-11 10:00</p>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Duplicate Event - Disabled Actions -->
+                <div th:if="${event.duplicate}" class="bg-gray-100 text-gray-500 p-8 rounded-3xl shadow-lg border-2 border-gray-300 relative overflow-hidden">
+                    <div class="absolute inset-0 bg-gray-200 opacity-50"></div>
+                    <div class="relative z-10 text-center py-8">
+                        <div class="w-20 h-20 bg-gray-300 text-gray-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-ban text-3xl"></i>
+                        </div>
+                        <h3 class="text-xl font-black text-gray-700 mb-3">操作已禁用</h3>
+                        <p class="text-sm text-gray-600 mb-4 leading-relaxed">
+                            该事件已合并至主事件，无法单独处理
+                        </p>
+                        <a th:href="@{'/events/' + ${event.parentEventId}}" class="inline-block bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-bold transition-all">
+                            <i class="fas fa-arrow-right mr-2"></i>查看主事件
+                        </a>
+                    </div>
+                </div>
+                
+                <!-- Normal Event - Active Actions -->
+                <div th:unless="${event.duplicate}" class="bg-slate-900 text-white p-8 rounded-3xl shadow-2xl relative overflow-hidden">
+                    <div class="absolute -top-10 -right-10 w-40 h-40 bg-blue-600 rounded-full blur-3xl opacity-20"></div>
+                    
+                    <h3 class="text-lg font-black mb-8 flex items-center">
+                        <i class="fas fa-terminal mr-3 text-blue-400"></i> 处理终端
+                    </h3>
+                    
+                    <!-- 1. ACCEPTANCE -->
+                    <div th:if="${event.status == 'ACCEPTANCE'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">待受理：请确认案件有效性。</p>
+                        </div>
+                        <form th:action="@{'/events/' + ${event.id} + '/status'}" method="post">
+                            <input type="hidden" name="status" value="DISPATCH">
+                            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-500 text-white py-5 rounded-2xl font-black transition-all shadow-xl shadow-blue-950 active:scale-95">
+                                确认受理
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- 2. DISPATCH -->
+                    <div th:if="${event.status == 'DISPATCH'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">待派单：请指派现场处置人员。</p>
+                        </div>
+                        
+                        <!-- 网格推荐提示 -->
+                        <div th:if="${matchedGrid != null}" class="bg-blue-900/50 p-4 rounded-2xl border border-blue-700">
+                            <div class="flex items-start">
+                                <i class="fas fa-lightbulb text-yellow-400 text-lg mt-1 mr-3"></i>
+                                <div class="flex-1">
+                                    <p class="text-xs text-blue-200 font-bold mb-2">智能推荐</p>
+                                    <p class="text-xs text-slate-300">
+                                        根据地址匹配到网格：<span class="text-white font-bold" th:text="${matchedGrid.gridName}">东城街道</span>
+                                    </p>
+                                    <p class="text-xs text-slate-300" th:if="${recommendedManager != null}">
+                                        推荐负责人：<span class="text-green-400 font-bold" th:text="${recommendedManager.name} + ' (' + ${recommendedManager.role} + ')'">张三 (城管)</span>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <form th:action="@{'/events/' + ${event.id} + '/dispatch'}" method="post" class="space-y-4">
+                            <div>
+                                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2 ml-1">指派现场处置人员</label>
+                                <select name="assigneeId" class="w-full bg-slate-800 border-none text-white rounded-xl p-4 text-sm font-bold focus:ring-2 focus:ring-blue-500">
+                                    <option th:each="u : ${assignees}" 
+                                            th:value="${u.id}" 
+                                            th:text="${u.name} + ' (' + ${u.role} + ')' + ${recommendedManager != null && u.id == recommendedManager.id ? ' ⭐ 推荐' : ''}"
+                                            th:selected="${recommendedManager != null && u.id == recommendedManager.id}">
+                                    </option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full bg-green-600 hover:bg-green-500 text-white py-5 rounded-2xl font-black transition-all shadow-xl shadow-green-950 active:scale-95">
+                                确认派单
+                            </button>
+                        </form>
+                    </div>
+                    
+                    <!-- 3. PENDING_ARRIVAL -->
+                    <div th:if="${event.status == 'PENDING_ARRIVAL'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">待到场：指令已下达。请在到达现场后点击确认。</p>
+                        </div>
+                        <form th:action="@{'/events/' + ${event.id} + '/status'}" method="post">
+                            <input type="hidden" name="status" value="PROCESSING">
+                            <button type="submit" class="w-full bg-orange-500 hover:bg-orange-400 text-white py-5 rounded-2xl font-black transition-all shadow-xl shadow-orange-950">
+                                确认已到达现场
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 4. PROCESSING -->
+                    <div th:if="${event.status == 'PROCESSING'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">处理中：正在进行现场噪音协调与取证。</p>
+                        </div>
+                        <form th:action="@{'/events/' + ${event.id} + '/rectify'}" method="post" class="space-y-4">
+                            <div>
+                                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2 ml-1">处置记录</label>
+                                <textarea name="disposalRecord" rows="2" class="w-full bg-slate-800 border-none text-white rounded-xl p-3 text-xs placeholder-slate-600 focus:ring-2 focus:ring-purple-500" placeholder="已劝阻并说明情况..." required></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2 ml-1">整改要求</label>
+                                <textarea name="rectificationRequirement" rows="2" class="w-full bg-slate-800 border-none text-white rounded-xl p-3 text-xs placeholder-slate-600 focus:ring-2 focus:ring-purple-500" placeholder="限期24小时内加装隔音棉..." required></textarea>
+                            </div>
+                            <div>
+                                <label class="block text-[10px] font-black uppercase text-slate-500 mb-2 ml-1">计划复核时间</label>
+                                <input type="datetime-local" name="reviewTime" class="w-full bg-slate-800 border-none text-white rounded-xl p-3 text-xs focus:ring-2 focus:ring-purple-500" required>
+                            </div>
+                            <button type="submit" class="w-full bg-purple-600 hover:bg-purple-500 text-white py-4 rounded-2xl font-black transition-all shadow-xl shadow-purple-950">
+                                确认下达整改通知
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 5. RECTIFICATION -->
+                    <div th:if="${event.status == 'RECTIFICATION'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">整改中：等待整改期满或案件复查。</p>
+                        </div>
+                        <form th:action="@{'/events/' + ${event.id} + '/status'}" method="post">
+                            <input type="hidden" name="status" value="REVIEW">
+                            <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-5 rounded-2xl font-black transition-all shadow-xl shadow-indigo-950">
+                                申请后期复核
+                            </button>
+                        </form>
+                    </div>
+
+                    <!-- 6. REVIEW -->
+                    <div th:if="${event.status == 'REVIEW'}" class="space-y-6">
+                        <div class="bg-slate-800 p-4 rounded-2xl">
+                             <p class="text-xs text-slate-400 font-bold leading-relaxed">复核中：核实整改效果，准备结案。</p>
+                        </div>
+                        <!-- Only ADMIN and LAW_ENFORCEMENT can close events -->
+                        <div th:if="${currentUser.role == 'ADMIN' || currentUser.role == 'LAW_ENFORCEMENT'}">
+                            <form th:action="@{'/events/' + ${event.id} + '/status'}" method="post">
+                                <input type="hidden" name="status" value="CLOSED">
+                                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white py-5 rounded-2xl font-black transition-all shadow-xl shadow-emerald-950">
+                                    复核合格·申请结案
+                                </button>
+                            </form>
+                        </div>
+                        <!-- Property staff cannot close -->
+                        <div th:if="${currentUser.role == 'PROPERTY'}" class="text-center py-6">
+                            <div class="w-16 h-16 bg-yellow-500/20 text-yellow-500 rounded-full flex items-center justify-center mx-auto mb-4">
+                                <i class="fas fa-lock text-2xl"></i>
+                            </div>
+                            <p class="text-sm text-slate-400 font-bold">仅管理员和执法人员可以结案</p>
+                            <p class="text-xs text-slate-500 mt-2">请联系上级处理</p>
+                        </div>
+                    </div>
+                    
+                    <!-- 7. CLOSED -->
+                    <div th:if="${event.status == 'CLOSED'}" class="text-center py-6">
+                        <div class="w-20 h-20 bg-emerald-500/20 text-emerald-500 rounded-full flex items-center justify-center mx-auto mb-6">
+                            <i class="fas fa-check-double text-3xl"></i>
+                        </div>
+                        <h4 class="text-xl font-black text-white italic tracking-widest uppercase">案件已归档</h4>
+                        <p class="text-[10px] text-slate-500 mt-3 font-bold">治理效果已达成，感谢您的付出</p>
+                    </div>
+                </div>
+
+                <!-- Neighbor Area - Only for non-duplicate events -->
+                <div th:unless="${event.duplicate}" class="bg-blue-600 rounded-3xl p-8 text-white shadow-2xl relative overflow-hidden group">
+                    <i class="fas fa-users absolute -bottom-6 -right-6 text-9xl opacity-10 group-hover:scale-110 transition-transform duration-700"></i>
+                    <h3 class="font-black text-lg mb-2">邻居匿名联署</h3>
+                    <p class="text-xs opacity-80 mb-6 font-bold leading-relaxed italic">受同类噪音困扰？联署将提高处置优先级并补充核心证据。</p>
+                    
+                    <form th:action="@{'/events/' + ${event.id} + '/cosign'}" method="post" enctype="multipart/form-data" class="relative z-10 space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold mb-1 opacity-90">补充描述 (选填)</label>
+                            <textarea name="comment" rows="2" class="w-full bg-blue-700/50 border border-blue-500 rounded-xl p-3 text-sm text-white placeholder-blue-300 focus:ring-2 focus:ring-white" placeholder="例如：昨晚也响到凌晨..."></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold mb-1 opacity-90">补充证据附件 (选填)</label>
+                            <input type="file" name="file" class="w-full text-xs text-blue-200 file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+                        </div>
+                        <label class="flex items-center space-x-2 text-xs opacity-90 cursor-pointer">
+                            <input type="checkbox" name="anonymous" value="true" checked class="rounded border-blue-400 text-blue-800 focus:ring-blue-800">
+                            <span>开启匿名联署 (保护隐私)</span>
+                        </label>
+                        <button type="submit" class="w-full bg-white text-blue-600 py-3 mt-2 rounded-2xl text-sm font-black hover:bg-blue-50 transition-all shadow-lg active:scale-95">
+                            <i class="fas fa-file-signature mr-2"></i> 提交联署与证据
+                        </button>
+                    </form>
+                </div>
+                
+                <!-- Neighbor Area - Disabled for duplicate events -->
+                <div th:if="${event.duplicate}" class="bg-gray-300 rounded-3xl p-8 text-gray-600 shadow-lg relative overflow-hidden opacity-60">
+                    <i class="fas fa-users absolute -bottom-6 -right-6 text-9xl opacity-10"></i>
+                    <h3 class="font-black text-lg mb-2">邻居匿名联署</h3>
+                    <p class="text-xs mb-6 font-bold leading-relaxed">已合并事件无法单独联署，请前往主事件进行联署。</p>
+                    <button disabled class="w-full bg-gray-400 text-gray-600 py-3 rounded-2xl text-sm font-black cursor-not-allowed">
+                        <i class="fas fa-lock mr-2"></i> 联署已禁用
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <script th:inline="javascript">
+        // Chart logic
+        const rawData = document.getElementById('dbData').value;
+        if (rawData) {
+            const data = JSON.parse(rawData);
+            const chart = echarts.init(document.getElementById('dbChart'));
+            chart.setOption({
+                tooltip: { trigger: 'axis' },
+                xAxis: { type: 'category', data: data.map((d, i) => i + 's') },
+                yAxis: { type: 'value', min: 30, max: 120 },
+                series: [{ data: data.map(d => d.v), type: 'line', smooth: true, areaStyle: {} }]
+            });
+        }
+    </script>
+</body>
+</html>

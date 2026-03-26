@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('数据看板')}"></head>
+<body class="bg-slate-50 min-h-screen pt-16">
+<nav th:replace="~{layout :: navbar('stats')}"></nav>
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+<div class="flex justify-between items-center mb-8">
+    <h1 class="text-3xl font-black text-gray-900">环境噪声治理数据看板</h1>
+    <a href="/api/export/events/excel" download class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white font-bold rounded-lg shadow-md transition-colors flex items-center">
+        <i class="fas fa-file-excel mr-2"></i> 导出数据
+    </a>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<div class="text-gray-500 text-sm font-bold mb-4">总投诉量</div>
+<div class="text-4xl font-black text-gray-800" id="totalCount">0</div>
+</div>
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<div class="text-gray-500 text-sm font-bold mb-4">办结率</div>
+<div class="text-4xl font-black text-gray-800" id="completedRate">0%</div>
+</div>
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<div class="text-gray-500 text-sm font-bold mb-4">超时率</div>
+<div class="text-4xl font-black text-gray-800" id="timeoutRate">0%</div>
+</div>
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<div class="text-gray-500 text-sm font-bold mb-4">高频点位</div>
+<div class="text-xl font-black text-gray-800" id="topAddress">暂无</div>
+</div>
+</div>
+<div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<h2 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+<i class="fas fa-chart-pie mr-2 text-blue-500"></i>噪声类型占比
+</h2>
+<div style="height:320px;display:flex;align-items:center;justify-content:center">
+<canvas id="typeChart"></canvas>
+</div>
+</div>
+<div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100">
+<h2 class="text-lg font-bold text-gray-800 mb-6 flex items-center">
+<i class="fas fa-chart-bar mr-2 text-indigo-500"></i>时段分布规律
+</h2>
+<div style="height:320px">
+<canvas id="hourChart"></canvas>
+</div>
+</div>
+</div>
+        <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 mb-8">
+            <h2 class="text-lg font-bold text-gray-800 mb-6 flex items-center"><i class="fas fa-fire mr-2 text-red-500"></i> 城市噪声热力图</h2>
+            <div id="heatmap-container" style="height:400px;background:#1e293b;border-radius:12px;position:relative;overflow:hidden">
+                <canvas id="heatmapCanvas" style="width:100%;height:100%"></canvas>
+            </div>
+        </div>
+</div>
+</div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', async function() {
+            // Load summary statistics
+            try {
+                const summaryRes = await fetch('/api/stats/summary');
+                const summary = await summaryRes.json();
+                
+                document.getElementById('totalCount').textContent = summary.total || 0;
+                document.getElementById('completedRate').textContent = (summary.completedRate || 0).toFixed(1) + '%';
+                document.getElementById('timeoutRate').textContent = (summary.timeoutRate || 0).toFixed(1) + '%';
+                document.getElementById('topAddress').textContent = summary.topAddress || '暂无';
+            } catch(e) { 
+                console.error('Failed to load summary:', e); 
+            }
+            
+            try {
+                const res = await fetch('/api/stats/types');
+                const data = await res.json();
+                console.log('Types:', data);
+                
+                const typeCtx = document.getElementById('typeChart');
+                new Chart(typeCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: Object.keys(data),
+                        datasets: [{
+                            data: Object.values(data),
+                            backgroundColor: [
+                                '#3b82f6',
+                                '#10b981',
+                                '#f59e0b',
+                                '#ef4444',
+                                '#8b5cf6',
+                                '#6b7280'
+                            ],
+                            borderWidth: 3,
+                            borderColor: '#ffffff',
+                            hoverOffset: 10
+                        }]
+                    },
+                    options: { 
+                        responsive: true, 
+                        maintainAspectRatio: true,
+                        cutout: '60%',
+                        plugins: {
+                            legend: { 
+                                position: 'bottom', 
+                                labels: { 
+                                    padding: 15, 
+                                    font: { size: 13, weight: 'bold' },
+                                    usePointStyle: true,
+                                    pointStyle: 'circle'
+                                } 
+                            },
+                            tooltip: { 
+                                backgroundColor: 'rgba(0, 0, 0, 0.8)',
+                                padding: 12,
+                                titleFont: { size: 14, weight: 'bold' },
+                                bodyFont: { size: 13 },
+                                callbacks: { 
+                                    label: function(context) {
+                                        let label = context.label || '';
+                                        let value = context.parsed || 0;
+                                        let total = context.dataset.data.reduce((a, b) => a + b, 0);
+                                        let percentage = ((value / total) * 100).toFixed(1);
+                                        return ' ' + label + ': ' + value + ' 次 (' + percentage + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            } catch(e) { console.error(e); }
+try {
+const res = await fetch('/api/stats/types');
+const data = await res.json();
+new Chart(document.getElementById('typeChart'), {
+type: 'pie',
+data: {
+labels: Object.keys(data),
+datasets: [{
+data: Object.values(data),
+backgroundColor: ['#3b82f6','#10b981','#f59e0b','#ef4444','#8b5cf6','#6b7280']
+}]
+},
+options: { 
+responsive: true, 
+maintainAspectRatio: true,
+plugins: {
+legend: { position: 'bottom', labels: { padding: 15, font: { size: 12 } } },
+tooltip: { 
+callbacks: { 
+label: function(context) {
+let label = context.label || '';
+let value = context.parsed || 0;
+let total = context.dataset.data.reduce((a, b) => a + b, 0);
+let percentage = ((value / total) * 100).toFixed(1);
+return label + ': ' + value + ' (' + percentage + '%)';
+}
+}
+}
+}
+}
+});
+} catch(e) { console.error(e); }
+try {
+const res = await fetch('/api/stats/hours');
+const data = await res.json();
+const labels = [];
+const values = [];
+for(let i=0; i<24; i++) {
+labels.push(i + ':00');
+values.push(data[i] || 0);
+}
+new Chart(document.getElementById('hourChart'), {
+type: 'bar',
+data: {
+labels: labels,
+datasets: [{
+label: '投诉次数',
+data: values,
+backgroundColor: '#6366f1',
+borderRadius: 6
+}]
+},
+options: { 
+responsive: true, 
+maintainAspectRatio: true, 
+scales: { 
+y: { 
+beginAtZero: true,
+ticks: { stepSize: 1 }
+}
+},
+plugins: {
+legend: { display: false },
+tooltip: {
+callbacks: {
+label: function(context) {
+return '投诉次数: ' + context.parsed.y;
+}
+}
+}
+}
+}
+});
+            } catch(e) { console.error(e); }
+            
+            // Mock Heatmap
+            try {
+                const canvas = document.getElementById('heatmapCanvas');
+                const ctx = canvas.getContext('2d');
+                canvas.width = canvas.offsetWidth;
+                canvas.height = canvas.offsetHeight;
+                
+                // Fetch heatmap data
+                const heatRes = await fetch('/api/stats/heatmap');
+                const heatData = await heatRes.json();
+                
+                // Draw background grid
+                ctx.fillStyle = '#0f172a';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                
+                // Draw grid lines
+                ctx.strokeStyle = '#334155';
+                ctx.lineWidth = 1;
+                for (let i = 0; i < canvas.width; i += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(i, 0);
+                    ctx.lineTo(i, canvas.height);
+                    ctx.stroke();
+                }
+                for (let i = 0; i < canvas.height; i += 50) {
+                    ctx.beginPath();
+                    ctx.moveTo(0, i);
+                    ctx.lineTo(canvas.width, i);
+                    ctx.stroke();
+                }
+                
+                // Draw heatmap points
+                if (heatData.length > 0) {
+                    // 自动计算坐标范围
+                    const lngs = heatData.map(p => p.lng);
+                    const lats = heatData.map(p => p.lat);
+                    const minLng = Math.min(...lngs) - 0.05;
+                    const maxLng = Math.max(...lngs) + 0.05;
+                    const minLat = Math.min(...lats) - 0.05;
+                    const maxLat = Math.max(...lats) + 0.05;
+                    const lngRange = maxLng - minLng;
+                    const latRange = maxLat - minLat;
+                    
+                    // 找出最大count用于归一化
+                    const maxCount = Math.max(...heatData.map(p => p.count));
+                    
+                    heatData.forEach(point => {
+                        // Normalize coordinates to canvas
+                        const x = ((point.lng - minLng) / lngRange) * canvas.width;
+                        const y = canvas.height - ((point.lat - minLat) / latRange) * canvas.height;
+                        const intensity = Math.min(point.count / maxCount, 1);
+                        
+                        // Create gradient
+                        const gradient = ctx.createRadialGradient(x, y, 0, x, y, 50);
+                        gradient.addColorStop(0, `rgba(239, 68, 68, ${intensity * 0.9})`);
+                        gradient.addColorStop(0.5, `rgba(249, 115, 22, ${intensity * 0.5})`);
+                        gradient.addColorStop(1, 'rgba(234, 179, 8, 0)');
+                        
+                        ctx.fillStyle = gradient;
+                        ctx.fillRect(x - 50, y - 50, 100, 100);
+                        
+                        // Draw point marker
+                        ctx.fillStyle = '#fff';
+                        ctx.beginPath();
+                        ctx.arc(x, y, 3, 0, Math.PI * 2);
+                        ctx.fill();
+                        
+                        // Draw count label
+                        ctx.fillStyle = '#fff';
+                        ctx.font = 'bold 12px sans-serif';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(point.count, x, y - 10);
+                    });
+                } else {
+                    // 无数据提示
+                    ctx.fillStyle = '#64748b';
+                    ctx.font = '16px sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.fillText('暂无热力图数据', canvas.width / 2, canvas.height / 2);
+                }
+                
+                // Draw legend
+                ctx.fillStyle = '#ffffff';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.fillText('噪声分布热力图', 10, 20);
+                
+                // Draw scale
+                const legendX = canvas.width - 150;
+                const legendY = canvas.height - 40;
+                const legendWidth = 100;
+                const legendHeight = 15;
+                
+                const legendGradient = ctx.createLinearGradient(legendX, 0, legendX + legendWidth, 0);
+                legendGradient.addColorStop(0, 'rgba(234, 179, 8, 0.3)');
+                legendGradient.addColorStop(0.5, 'rgba(249, 115, 22, 0.6)');
+                legendGradient.addColorStop(1, 'rgba(239, 68, 68, 0.9)');
+                
+                ctx.fillStyle = legendGradient;
+                ctx.fillRect(legendX, legendY, legendWidth, legendHeight);
+                
+                ctx.strokeStyle = '#64748b';
+                ctx.strokeRect(legendX, legendY, legendWidth, legendHeight);
+                
+                ctx.fillStyle = '#94a3b8';
+                ctx.font = '10px sans-serif';
+                ctx.fillText('低', legendX - 15, legendY + 12);
+                ctx.fillText('高', legendX + legendWidth + 5, legendY + 12);
+            } catch(e) { console.error('热力图错误:', e); }
+        });
+</script>
+</body>
+</html>

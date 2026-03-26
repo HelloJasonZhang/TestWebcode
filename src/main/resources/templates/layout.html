@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
+<head th:fragment="header(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="_csrf" th:content="${_csrf.token}"/>
+    <meta name="_csrf_header" th:content="${_csrf.headerName}"/>
+    <title th:text="${title} + ' - 霁风噪声治理平台'">霁风噪声治理平台</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://webapi.amap.com/maps?v=2.0&key=YOUR_AMAP_KEY"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #1e3a8a 0%, #3b82f6 100%);
+        }
+        .sidebar {
+            width: 260px;
+            background-color: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen">
+    <!-- Navigation (Optional Header) -->
+    <nav th:fragment="navbar(activePage)" class="bg-white border-b border-gray-200 fixed w-full z-30 top-0 shadow-sm">
+        <div class="px-4 py-3">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div class="bg-blue-600 text-white p-2 rounded-lg mr-3">
+                        <i class="fas fa-leaf"></i>
+                    </div>
+                    <span class="text-xl font-bold text-gray-800">霁风城市噪声共治</span>
+                    
+                    <!-- Tabs -->
+                    <div class="hidden md:flex ml-10 space-x-8">
+                        <a th:href="@{/}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'dashboard' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">工作台</a>
+                        <a th:href="@{/report}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'report' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">发起举报</a>
+                        <a th:href="@{/stats}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'stats' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">数据看板</a>
+                        
+                        <a th:href="@{/messages}" class="text-sm font-bold border-b-2 transition-colors relative" 
+                           th:classappend="${activePage == 'messages' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">
+                            消息中心
+                            <span id="unreadBadge" class="hidden absolute -top-1 -right-2 bg-red-500 text-white text-[10px] rounded-full w-4 h-4 flex items-center justify-center"></span>
+                        </a>
+                        
+                        <a sec:authorize="hasRole('ROLE_ADMIN')" th:href="@{/admin/users}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'admin_users' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">用户管理</a>
+                        
+                        <a sec:authorize="hasRole('ROLE_ADMIN')" th:href="@{/admin/blacklist}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'blacklist' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">黑名单</a>
+                        
+                        <a sec:authorize="hasRole('ROLE_ADMIN')" th:href="@{/admin/roles}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'roles' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">角色权限</a>
+                        
+                        <a sec:authorize="hasRole('ROLE_ADMIN')" th:href="@{/admin/config}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'config' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">系统配置</a>
+                        
+                        <a sec:authorize="hasRole('ROLE_ADMIN')" th:href="@{/admin/audit-logs}" class="text-sm font-bold border-b-2 transition-colors" 
+                           th:classappend="${activePage == 'admin' ? 'border-blue-600 text-blue-600' : 'border-transparent text-gray-500 hover:text-blue-600'}">操作审计</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div class="hidden sm:flex flex-col items-end mr-2">
+                        <span sec:authorize="isAuthenticated()" th:text="${#authentication.name}" class="text-sm font-bold text-gray-800">姓名</span>
+                        <span sec:authorize="isAuthenticated()" th:text="${#authentication.principal.role}" class="text-[10px] text-blue-600 font-bold uppercase tracking-wider">ROLE</span>
+                    </div>
+                    <form th:action="@{/logout}" method="post">
+                        <button type="submit" class="p-2 text-gray-400 hover:text-red-500 transition-colors">
+                            <i class="fas fa-power-off"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <script sec:authorize="isAuthenticated()">
+            // Poll for unread message count
+            setInterval(async () => {
+                try {
+                    const res = await fetch('/messages/unread-count');
+                    const count = await res.json();
+                    const badge = document.getElementById('unreadBadge');
+                    if (count > 0) {
+                        badge.classList.remove('hidden');
+                        badge.innerText = count > 9 ? '9+' : count;
+                    } else {
+                        badge.classList.add('hidden');
+                    }
+                } catch (e) {
+                    console.error('Failed to fetch unread count', e);
+                }
+            }, 5000);
+        </script>
+    </nav>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('操作审计')}">
+</head>
+<body class="bg-slate-50 min-h-screen pt-16">
+    <nav th:replace="~{layout :: navbar('admin')}"></nav>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-black text-gray-900">操作审计日志</h1>
+                <p class="text-sm text-gray-500 mt-1">系统操作记录与追踪</p>
+            </div>
+            <a th:href="@{/}" class="px-4 py-2 text-sm font-bold text-gray-500 hover:text-blue-600 transition-colors bg-white rounded-xl border border-gray-200 hover:border-blue-200">
+                <i class="fas fa-arrow-left mr-2"></i> 返回
+            </a>
+        </div>
+
+        <div th:if="${logs.isEmpty()}" class="text-center py-20 bg-white rounded-2xl shadow-sm">
+            <i class="fas fa-clipboard-list text-6xl text-gray-200 mb-4"></i>
+            <p class="text-gray-500">暂无审计日志</p>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">时间</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">操作人</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">操作类型</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">实体类型</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">实体ID</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">描述</th>
+                            <th class="px-6 py-3 text-left text-xs font-bold text-gray-500 uppercase tracking-wider">IP地址</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr th:each="log : ${logs}" class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" th:text="${#temporals.format(log.createdAt, 'yyyy-MM-dd HH:mm:ss')}">2024-03-04 12:00:00</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900" th:text="${log.username}">admin@jifeng.com</td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span th:class="'px-2 py-1 text-xs font-bold rounded-full ' + 
+                                    (${log.action == 'CREATE' ? 'bg-green-100 text-green-800' : 
+                                      log.action == 'UPDATE' || log.action == 'UPDATE_STATUS' ? 'bg-blue-100 text-blue-800' : 
+                                      log.action == 'DELETE' ? 'bg-red-100 text-red-800' : 
+                                      log.action == 'DISPATCH' ? 'bg-purple-100 text-purple-800' : 
+                                      log.action == 'EXPORT' ? 'bg-yellow-100 text-yellow-800' : 
+                                      'bg-gray-100 text-gray-800'})" 
+                                    th:text="${log.action == 'CREATE' ? '创建' : 
+                                             log.action == 'UPDATE' ? '更新' : 
+                                             log.action == 'UPDATE_STATUS' ? '状态更新' : 
+                                             log.action == 'DELETE' ? '删除' : 
+                                             log.action == 'DISPATCH' ? '派单' : 
+                                             log.action == 'EXPORT' ? '导出' : 
+                                             log.action == 'LOGIN' ? '登录' : 
+                                             log.action == 'LOGOUT' ? '登出' : 
+                                             log.action}">操作</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${log.entityType}">NoiseEvent</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${log.entityId}">1</td>
+                            <td class="px-6 py-4 text-sm text-gray-900" th:text="${log.description}">操作描述</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500" th:text="${log.ipAddress}">127.0.0.1</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

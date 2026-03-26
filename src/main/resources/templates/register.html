@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('注册')}">
+</head>
+<body class="bg-gray-100 h-screen flex items-center justify-center">
+    <div class="max-w-md w-full bg-white p-8 rounded-lg shadow-xl">
+        <div class="text-center mb-10">
+            <h1 class="text-3xl font-bold text-blue-600">加入霁风城市共治</h1>
+            <p class="text-gray-500">只需几步，开始维护您的社区宁静</p>
+        </div>
+
+        <form th:action="@{/register}" method="post">
+            <div class="mb-4">
+                <label for="name" class="block text-sm font-medium text-gray-700">真实姓名</label>
+                <input type="text" id="name" name="name" required th:value="${user?.name}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            </div>
+
+            <div class="mb-4">
+                <label for="phone" class="block text-sm font-medium text-gray-700">手机号码</label>
+                <input type="tel" id="phone" name="phone" required pattern="[0-9]{11}" placeholder="请输入11位手机号" th:value="${user?.phone}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            </div>
+
+            <div class="mb-4">
+                <label for="email" class="block text-sm font-medium text-gray-700">邮箱地址</label>
+                <input type="email" id="email" name="email" required th:value="${user?.email}" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            </div>
+
+            <div class="mb-4">
+                <label for="code" class="block text-sm font-medium text-gray-700">邮箱验证码</label>
+                <div class="flex">
+                    <input type="text" id="code" name="code" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-l-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                    <button type="button" id="sendCodeBtn" class="mt-1 bg-blue-500 hover:bg-blue-600 px-4 text-sm text-white rounded-r-md border border-blue-500 border-l-0 whitespace-nowrap" onclick="sendVerificationCode()">获取验证码</button>
+                </div>
+                <p class="text-xs text-gray-500 mt-1">验证码将发送至您的邮箱，有效期5分钟</p>
+            </div>
+
+            <div class="mb-4">
+                <label for="password" class="block text-sm font-medium text-gray-700">密码</label>
+                <input type="password" id="password" name="password" required minlength="6" class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+                <p class="mt-1 text-xs text-gray-500">密码至少6位</p>
+            </div>
+
+            <div class="mb-6">
+                <label for="confirmPassword" class="block text-sm font-medium text-gray-700">确认密码</label>
+                <input type="password" id="confirmPassword" name="confirmPassword" required class="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-blue-500 focus:border-blue-500 sm:text-sm">
+            </div>
+
+            <div th:if="${error}" class="mb-4 p-3 bg-red-50 border-l-4 border-red-500 text-red-700 rounded">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-circle mr-2"></i>
+                    <p class="text-sm font-bold" th:text="${error}">错误信息</p>
+                </div>
+            </div>
+
+            <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-2 px-4 rounded focus:outline-none focus:shadow-outline">
+                提交注册
+            </button>
+        </form>
+
+        <div class="mt-6 text-center text-sm">
+            <p class="text-gray-500">已有账号？ <a th:href="@{/login}" class="text-blue-600 hover:underline">立即登录</a></p>
+        </div>
+        
+        <script>
+            let countdown = 0;
+            let timer = null;
+            
+            function sendVerificationCode() {
+                const email = document.getElementById('email').value;
+                const btn = document.getElementById('sendCodeBtn');
+                
+                if (!email) {
+                    alert('请先输入邮箱地址');
+                    return;
+                }
+                
+                // 验证邮箱格式
+                const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+                if (!emailRegex.test(email)) {
+                    alert('请输入有效的邮箱地址');
+                    return;
+                }
+                
+                // 禁用按钮
+                btn.disabled = true;
+                btn.innerText = '发送中...';
+                
+                // 发送请求
+                fetch('/register/send-code', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: 'email=' + encodeURIComponent(email)
+                })
+                .then(response => response.text())
+                .then(data => {
+                    if (data === 'success') {
+                        alert('验证码已发送至您的邮箱，请查收（有效期5分钟）');
+                        // 开始倒计时
+                        countdown = 60;
+                        startCountdown();
+                    } else if (data === 'email_exists') {
+                        alert('该邮箱已注册，请直接登录');
+                        btn.disabled = false;
+                        btn.innerText = '获取验证码';
+                    } else if (data === 'email_blacklisted') {
+                        alert('该邮箱已被列入黑名单，无法注册');
+                        btn.disabled = false;
+                        btn.innerText = '获取验证码';
+                    } else {
+                        alert('发送失败，请稍后重试');
+                        btn.disabled = false;
+                        btn.innerText = '获取验证码';
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('发送失败，请检查网络连接');
+                    btn.disabled = false;
+                    btn.innerText = '获取验证码';
+                });
+            }
+            
+            function startCountdown() {
+                const btn = document.getElementById('sendCodeBtn');
+                timer = setInterval(() => {
+                    countdown--;
+                    btn.innerText = countdown + '秒后重试';
+                    
+                    if (countdown <= 0) {
+                        clearInterval(timer);
+                        btn.disabled = false;
+                        btn.innerText = '获取验证码';
+                    }
+                }, 1000);
+            }
+        </script>
+    </div>
+</body>
+</html>

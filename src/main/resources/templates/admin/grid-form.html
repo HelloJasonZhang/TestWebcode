@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header(${grid.id != null ? '编辑网格' : '新建网格'})}">
+</head>
+<body class="bg-slate-50 min-h-screen pt-16">
+    <nav th:replace="~{layout :: navbar('config')}"></nav>
+    
+    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-black text-gray-900" th:text="${grid.id != null ? '编辑网格' : '新建网格'}">新建网格</h1>
+                <p class="text-sm text-gray-500 mt-1">配置网格区域信息和负责人</p>
+            </div>
+            <a th:href="@{/admin/grids}" class="px-4 py-2 text-sm font-bold text-gray-500 hover:text-blue-600 transition-colors bg-white rounded-xl border border-gray-200 hover:border-blue-200">
+                <i class="fas fa-arrow-left mr-2"></i> 返回列表
+            </a>
+        </div>
+
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+            <form th:action="${grid.id != null ? '/admin/grids/' + grid.id : '/admin/grids'}" method="post">
+                <div class="space-y-6">
+                    <!-- 网格编码 -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            网格编码 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" name="gridCode" th:value="${grid.gridCode}" required
+                               placeholder="例如：GRID-001"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                        <p class="mt-1 text-xs text-gray-500">唯一标识，建议使用 GRID-XXX 格式</p>
+                    </div>
+
+                    <!-- 网格名称 -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            网格名称 <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" name="gridName" th:value="${grid.gridName}" required
+                               placeholder="例如：东城街道、西城社区"
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+
+                    <!-- 覆盖区域 -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            覆盖区域描述
+                        </label>
+                        <textarea name="coverageArea" rows="3" th:text="${grid.coverageArea}"
+                                  placeholder="例如：包括建国路、人民路、XX小区、XX商场等"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                        <p class="mt-1 text-xs text-gray-500">描述该网格覆盖的街道、小区等区域，用于地址匹配</p>
+                    </div>
+
+                    <!-- 网格描述 -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            网格描述
+                        </label>
+                        <textarea name="description" rows="2" th:text="${grid.description}"
+                                  placeholder="例如：主要负责东城区域的噪声投诉处理"
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"></textarea>
+                    </div>
+
+                    <!-- 负责人 -->
+                    <div>
+                        <label class="block text-sm font-bold text-gray-700 mb-2">
+                            网格负责人
+                        </label>
+                        <select name="managerId" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            <option value="">未指定</option>
+                            <option th:each="manager : ${managers}" 
+                                    th:value="${manager.id}" 
+                                    th:text="${manager.name} + ' (' + ${manager.role} + ' - ' + ${manager.email} + ')'"
+                                    th:selected="${grid.manager != null && grid.manager.id == manager.id}">
+                            </option>
+                        </select>
+                        <p class="mt-1 text-xs text-gray-500">选择物业或执法人员作为该网格的负责人</p>
+                    </div>
+
+                    <!-- 状态 -->
+                    <div>
+                        <label class="flex items-center space-x-3 cursor-pointer">
+                            <input type="checkbox" name="active" value="true" 
+                                   th:checked="${grid.active == null || grid.active}"
+                                   class="w-5 h-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500">
+                            <span class="text-sm font-bold text-gray-700">启用该网格</span>
+                        </label>
+                        <p class="mt-1 ml-8 text-xs text-gray-500">禁用后该网格将不参与自动派单</p>
+                    </div>
+
+                    <!-- 按钮 -->
+                    <div class="flex space-x-4 pt-4">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-6 rounded-lg transition-colors">
+                            <i class="fas fa-save mr-2"></i>
+                            <span th:text="${grid.id != null ? '保存修改' : '创建网格'}">创建网格</span>
+                        </button>
+                        <a th:href="@{/admin/grids}" class="flex-1 text-center bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold py-3 px-6 rounded-lg transition-colors">
+                            <i class="fas fa-times mr-2"></i> 取消
+                        </a>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: header('区域网格管理')}">
+</head>
+<body class="bg-slate-50 min-h-screen pt-16">
+    <nav th:replace="~{layout :: navbar('config')}"></nav>
+    
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div class="flex items-center justify-between mb-8">
+            <div>
+                <h1 class="text-3xl font-black text-gray-900">区域网格管理</h1>
+                <p class="text-sm text-gray-500 mt-1">配置城市网格化管理区域和负责人</p>
+            </div>
+            <div class="flex space-x-3">
+                <a th:href="@{/admin/grids/new}" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg shadow-md transition-colors flex items-center">
+                    <i class="fas fa-plus mr-2"></i> 新建网格
+                </a>
+                <a th:href="@{/admin/config}" class="px-4 py-2 text-sm font-bold text-gray-500 hover:text-blue-600 transition-colors bg-white rounded-xl border border-gray-200 hover:border-blue-200">
+                    <i class="fas fa-arrow-left mr-2"></i> 返回配置
+                </a>
+            </div>
+        </div>
+
+        <!-- Success Messages -->
+        <div th:if="${param.created}" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+            <i class="fas fa-check-circle mr-2"></i> 网格创建成功
+        </div>
+        <div th:if="${param.updated}" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+            <i class="fas fa-check-circle mr-2"></i> 网格更新成功
+        </div>
+        <div th:if="${param.deleted}" class="mb-6 p-4 bg-green-50 border border-green-200 rounded-lg text-green-800">
+            <i class="fas fa-check-circle mr-2"></i> 网格删除成功
+        </div>
+
+        <!-- Info Box -->
+        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded-lg">
+            <div class="flex">
+                <div class="flex-shrink-0">
+                    <i class="fas fa-info-circle text-blue-500 text-xl"></i>
+                </div>
+                <div class="ml-3">
+                    <h3 class="text-sm font-bold text-blue-800 mb-2">什么是区域网格？</h3>
+                    <p class="text-sm text-blue-700">区域网格是城市管理的基本单元，将城市划分为多个网格区域，每个网格指定负责人。当居民上报噪声事件时，系统可根据地址自动匹配到对应网格，派单给该网格负责人，实现精细化管理。</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Grids List -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">网格编码</th>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">网格名称</th>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">覆盖区域</th>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">负责人</th>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">状态</th>
+                            <th class="px-6 py-3 text-left text-xs font-black text-gray-500 uppercase tracking-wider">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        <tr th:if="${grids.isEmpty()}">
+                            <td colspan="6" class="px-6 py-8 text-center text-gray-500">
+                                <i class="fas fa-inbox text-4xl mb-2"></i>
+                                <p>暂无网格数据，点击"新建网格"开始配置</p>
+                            </td>
+                        </tr>
+                        <tr th:each="grid : ${grids}" class="hover:bg-gray-50">
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-mono font-bold text-gray-900" th:text="${grid.gridCode}">GRID-001</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span class="text-sm font-bold text-gray-900" th:text="${grid.gridName}">东城街道</span>
+                            </td>
+                            <td class="px-6 py-4">
+                                <span class="text-sm text-gray-600" th:text="${grid.coverageArea}">包括XX路、XX小区</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span th:if="${grid.manager != null}" class="text-sm text-gray-900">
+                                    <span th:text="${grid.manager.name}">张三</span>
+                                    <span class="text-xs text-gray-500" th:text="'(' + ${grid.manager.role} + ')'"></span>
+                                </span>
+                                <span th:if="${grid.manager == null}" class="text-sm text-gray-400">未指定</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap">
+                                <span th:if="${grid.active}" class="px-2 py-1 text-xs font-bold text-green-800 bg-green-100 rounded-full">启用</span>
+                                <span th:unless="${grid.active}" class="px-2 py-1 text-xs font-bold text-gray-600 bg-gray-100 rounded-full">禁用</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                                <a th:href="@{'/admin/grids/' + ${grid.id} + '/edit'}" class="text-blue-600 hover:text-blue-900">
+                                    <i class="fas fa-edit"></i> 编辑
+                                </a>
+                                <form th:action="@{'/admin/grids/' + ${grid.id} + '/delete'}" method="post" style="display: inline;">
+                                    <button type="submit" onclick="return confirm('确定要删除这个网格吗？')" class="text-red-600 hover:text-red-900">
+                                        <i class="fas fa-trash"></i> 删除
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
